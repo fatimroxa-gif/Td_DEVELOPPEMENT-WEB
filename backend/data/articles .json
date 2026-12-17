@@ -1,0 +1,8 @@
+[
+  {"id": 1, "nom": "Robe wax", "prix": 15000},
+  {"id": 2, "nom": "Sac à main", "prix": 12000},
+  {"id": 3, "nom": "Chemise lin", "prix": 8000},
+  {"id": 4, "nom": "Pagne 6 yards", "prix": 10000},
+  {"id": 5, "nom": "Sac bandoulière", "prix": 9000},
+  {"id": 6, "nom": "Ensemble coton", "prix": 18000}
+]
