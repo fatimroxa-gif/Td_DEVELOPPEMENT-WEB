@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion des articles - Awa Shop</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <header class="bg-white shadow-sm"><div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+    <a href="../boutique.html" class="text-2xl font-bold text-blue-700">Awa Shop · Vendeuse</a>
+    <nav aria-label="Navigation vendeuse" class="flex flex-wrap items-center gap-4 text-sm font-medium">
+      <a href="articles.html" aria-current="page" class="text-blue-700">Articles</a>
+      <a href="commandes.html" class="hover:text-blue-700">Commandes</a>
+      <button id="deconnexion" type="button" class="rounded-lg border px-3 py-2 hover:bg-slate-100">Déconnexion</button>
+    </nav>
+  </div></header>
+  <main class="mx-auto max-w-6xl space-y-8 px-4 py-8">
+    <section><h1 class="text-3xl font-bold">Mes articles</h1><p class="mt-2 text-slate-600">Ajoutez un produit à la boutique ou supprimez un article.</p></section>
+    <section class="rounded-xl border bg-white p-5 shadow-sm sm:p-6">
+      <h2 class="text-xl font-semibold">Ajouter un article</h2>
+      <div id="message" role="status" aria-live="polite" class="mt-3"></div>
+      <form id="formulaireArticle" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div><label for="nom" class="mb-1 block font-medium">Nom de l’article</label><input id="nom" name="nom" required maxlength="80" class="w-full rounded-lg border px-3 py-3"></div>
+        <div><label for="prix" class="mb-1 block font-medium">Prix en FCFA</label><input id="prix" name="prix" type="number" min="1" step="1" required class="w-full rounded-lg border px-3 py-3"></div>
+        <div class="sm:col-span-2"><label for="photo" class="mb-1 block font-medium">Photo de l’article</label><input id="photo" name="photo" type="file" accept="image/*" required class="w-full rounded-lg border p-3"><p class="mt-1 text-xs text-slate-500">Pour cette démo locale, choisissez une image de moins de 512 Ko.</p></div>
+        <button type="submit" class="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800 sm:col-span-2 sm:w-fit">Ajouter l’article</button>
+      </form>
+    </section>
+    <section><h2 class="mb-4 text-xl font-semibold">Articles de la boutique (<span id="nombreArticles">0</span>)</h2><div id="listeArticles" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"></div></section>
+  </main>
+  <script src="../catalogue.js"></script><script src="vendeuse-auth.js"></script>
+  <script>
+    if (!AwaVendeuse.exigerConnexion()) throw new Error("Connexion requise.");
+    document.getElementById("deconnexion").addEventListener("click", AwaVendeuse.deconnecter);
+    const liste = document.getElementById("listeArticles");
+    const message = document.getElementById("message");
+    const formulaire = document.getElementById("formulaireArticle");
+    const formatPrix = new Intl.NumberFormat("fr-FR");
+    let articles = AwaData.lireArticles();
+
+    function afficherMessage(texte, erreur) {
+      message.className = "mt-3 rounded-lg p-3 " + (erreur ? "bg-red-50 text-red-800" : "bg-green-50 text-green-800");
+      message.textContent = texte;
+    }
+    function afficherArticles() {
+      liste.replaceChildren();
+      document.getElementById("nombreArticles").textContent = String(articles.length);
+      if (articles.length === 0) {
+        const vide = document.createElement("p");
+        vide.className = "rounded-lg border bg-white p-5 text-slate-600";
+        vide.textContent = "Aucun article pour le moment.";
+        liste.appendChild(vide);
+        return;
+      }
+      articles.forEach(function (article, index) {
+        const carte = document.createElement("article");
+        carte.className = "overflow-hidden rounded-xl border bg-white shadow-sm";
+        const cadre = document.createElement("div");
+        cadre.className = "flex h-64 items-center justify-center bg-slate-100 p-2";
+        const image = document.createElement("img");
+        image.src = article.image.indexOf("data:") === 0 ? article.image : "../" + article.image;
+        image.alt = article.nom;
+        image.className = "max-h-full max-w-full object-contain";
+        cadre.appendChild(image);
+        const infos = document.createElement("div");
+        infos.className = "p-4";
+        const nom = document.createElement("h3");
+        nom.className = "text-lg font-semibold";
+        nom.textContent = article.nom;
+        const prix = document.createElement("p");
+        prix.className = "mt-1 text-slate-600";
+        prix.textContent = formatPrix.format(article.prix) + " FCFA";
+        const supprimer = document.createElement("button");
+        supprimer.type = "button";
+        supprimer.className = "mt-4 w-full rounded-lg border border-red-200 px-4 py-2 font-medium text-red-700 hover:bg-red-50";
+        supprimer.textContent = "Supprimer";
+        supprimer.addEventListener("click", function () {
+          if (!window.confirm("Supprimer « " + article.nom + " » de la boutique ?")) return;
+          articles.splice(index, 1);
+          try {
+            AwaData.enregistrerArticles(articles);
+            afficherArticles();
+            afficherMessage("Article supprimé de la boutique.", false);
+          } catch (erreur) {
+            afficherMessage("Suppression impossible : le stockage du navigateur est plein.", true);
+          }
+        });
+        infos.append(nom, prix, supprimer);
+        carte.append(cadre, infos);
+        liste.appendChild(carte);
+      });
+    }
+
+    formulaire.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const fichier = document.getElementById("photo").files[0];
+      const nom = document.getElementById("nom").value.trim();
+      const prix = Number(document.getElementById("prix").value);
+      if (!fichier || !nom || !Number.isInteger(prix) || prix <= 0) {
+        afficherMessage("Remplissez le nom, le prix et choisissez une photo valide.", true);
+        return;
+      }
+      if (!fichier.type.startsWith("image/") || fichier.size > 512 * 1024) {
+        afficherMessage("La photo doit être une image de moins de 512 Ko.", true);
+        return;
+      }
+      const lecteur = new FileReader();
+      lecteur.onload = function () {
+        const article = {
+          id: "article-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+          nom: nom,
+          prix: prix,
+          image: lecteur.result,
+          anciensNoms: []
+        };
+        articles.push(article);
+        try {
+          AwaData.enregistrerArticles(articles);
+          formulaire.reset();
+          afficherArticles();
+          afficherMessage("Article ajouté à la boutique.", false);
+        } catch (erreur) {
+          articles.pop();
+          afficherMessage("Ajout impossible : stockage local plein. Choisissez une photo plus petite.", true);
+        }
+      };
+      lecteur.onerror = function () { afficherMessage("La photo n’a pas pu être lue.", true); };
+      lecteur.readAsDataURL(fichier);
+    });
+    afficherArticles();
+  </script>
+</body>
+</html>

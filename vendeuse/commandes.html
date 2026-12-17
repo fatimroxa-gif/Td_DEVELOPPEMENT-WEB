@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Commandes reçues - Awa Shop</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <header class="bg-white shadow-sm"><div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+    <a href="../boutique.html" class="text-2xl font-bold text-blue-700">Awa Shop · Vendeuse</a>
+    <nav aria-label="Navigation vendeuse" class="flex flex-wrap items-center gap-4 text-sm font-medium">
+      <a href="articles.html" class="hover:text-blue-700">Articles</a>
+      <a href="commandes.html" aria-current="page" class="text-blue-700">Commandes</a>
+      <button id="deconnexion" type="button" class="rounded-lg border px-3 py-2 hover:bg-slate-100">Déconnexion</button>
+    </nav>
+  </div></header>
+  <main class="mx-auto max-w-5xl px-4 py-8">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div><h1 class="text-3xl font-bold">Commandes reçues</h1><p class="mt-2 text-slate-600">Coordonnées de livraison, articles et montant à recevoir.</p></div>
+      <p class="font-medium">Total : <span id="nombreCommandes">0</span></p>
+    </div>
+    <div id="listeCommandes" class="space-y-4"></div>
+  </main>
+  <script src="../catalogue.js"></script><script src="vendeuse-auth.js"></script>
+  <script>
+    if (!AwaVendeuse.exigerConnexion()) throw new Error("Connexion requise.");
+    document.getElementById("deconnexion").addEventListener("click", AwaVendeuse.deconnecter);
+    const liste = document.getElementById("listeCommandes");
+    const commandes = AwaData.lireCommandes();
+    const formatPrix = new Intl.NumberFormat("fr-FR");
+    document.getElementById("nombreCommandes").textContent = String(commandes.length);
+
+    function ajouterTexte(parent, balise, classe, contenu) {
+      const element = document.createElement(balise);
+      element.className = classe;
+      element.textContent = contenu;
+      parent.appendChild(element);
+      return element;
+    }
+    if (commandes.length === 0) {
+      const vide = document.createElement("p");
+      vide.className = "rounded-xl border bg-white p-6 text-slate-600";
+      vide.textContent = "Aucune commande pour le moment. Les commandes clientes apparaîtront ici.";
+      liste.appendChild(vide);
+    }
+    commandes.forEach(function (commande, index) {
+      const carte = document.createElement("article");
+      carte.className = "rounded-xl border bg-white p-5 shadow-sm";
+      const entete = document.createElement("div");
+      entete.className = "flex flex-wrap items-start justify-between gap-3";
+      ajouterTexte(entete, "h2", "text-lg font-semibold", "Commande " + (commande.reference || (commandes.length - index)));
+      const date = commande.date ? new Date(commande.date) : null;
+      ajouterTexte(entete, "p", "text-sm text-slate-500", date && !isNaN(date.getTime()) ? date.toLocaleString("fr-FR") : "");
+      carte.appendChild(entete);
+
+      const client = commande.client || {};
+      const infos = document.createElement("div");
+      infos.className = "mt-4 grid gap-2 rounded-lg bg-slate-50 p-4 sm:grid-cols-3";
+      ajouterTexte(infos, "p", "", "Cliente : " + (client.nom || "Non renseigné"));
+      ajouterTexte(infos, "p", "", "Téléphone : " + (client.telephone || "Non renseigné"));
+      ajouterTexte(infos, "p", "", "Lieu : " + (client.lieu || "Non renseigné"));
+      carte.appendChild(infos);
+
+      ajouterTexte(carte, "h3", "mt-4 font-semibold", "Articles commandés");
+      const listeArticles = document.createElement("ul");
+      listeArticles.className = "mt-2 divide-y rounded-lg border";
+      (Array.isArray(commande.articles) ? commande.articles : []).forEach(function (article) {
+        const ligne = document.createElement("li");
+        ligne.className = "flex flex-wrap justify-between gap-2 p-3";
+        ajouterTexte(ligne, "span", "", (article.nom || "Article") + " × " + (article.quantite || 1));
+        ajouterTexte(ligne, "span", "text-slate-600", formatPrix.format((Number(article.prix) || 0) * (Number(article.quantite) || 1)) + " FCFA");
+        listeArticles.appendChild(ligne);
+      });
+      carte.appendChild(listeArticles);
+      ajouterTexte(carte, "p", "mt-4 text-right text-xl font-bold", "Total : " + formatPrix.format(Number(commande.total) || 0) + " FCFA");
+      liste.appendChild(carte);
+    });
+  </script>
+</body>
+</html>

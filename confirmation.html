@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirmation de commande - Awa Shop</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <header class="bg-white shadow-sm">
+    <div class="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4">
+      <a href="boutique.html" class="text-2xl font-bold text-blue-700">Awa Shop</a>
+      <nav aria-label="Navigation principale" class="flex gap-4 text-sm font-medium">
+        <a href="boutique.html" class="hover:text-blue-700">Boutique</a>
+        <a href="panier.html" class="hover:text-blue-700">Panier</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-3xl px-4 py-10">
+    <section class="rounded-xl border bg-white p-6 shadow-sm sm:p-8">
+      <h1 class="text-3xl font-bold text-green-700">Merci pour votre commande !</h1>
+      <p class="mt-2 text-slate-600">Votre commande est enregistrée. Vous paierez à la livraison.</p>
+      <div id="recapitulatif" class="mt-6"></div>
+      <a href="boutique.html" class="mt-8 inline-block rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800">Retour à la boutique</a>
+    </section>
+  </main>
+
+  <script>
+    const zone = document.getElementById("recapitulatif");
+    const formatPrix = new Intl.NumberFormat("fr-FR");
+    let commande = null;
+    try {
+      commande = JSON.parse(localStorage.getItem("derniereCommande") || "null");
+    } catch (erreur) {
+      commande = null;
+    }
+
+    function ajouterTexte(parent, element, classe, texte) {
+      const node = document.createElement(element);
+      if (classe) node.className = classe;
+      node.textContent = texte;
+      parent.appendChild(node);
+      return node;
+    }
+
+    if (!commande || !commande.client || !Array.isArray(commande.articles)) {
+      ajouterTexte(zone, "p", "rounded-lg bg-amber-50 p-4 text-amber-900", "Aucun récapitulatif récent n’est disponible sur cet appareil.");
+    } else {
+      const bloc = document.createElement("div");
+      bloc.className = "space-y-4";
+      ajouterTexte(bloc, "p", "text-slate-700", "Commande de " + commande.client.nom);
+      ajouterTexte(bloc, "p", "text-slate-600", "Téléphone : " + commande.client.telephone);
+      ajouterTexte(bloc, "p", "text-slate-600", "Lieu de livraison : " + commande.client.lieu);
+
+      const liste = document.createElement("ul");
+      liste.className = "divide-y rounded-lg border";
+      commande.articles.forEach(function (article) {
+        const ligne = document.createElement("li");
+        ligne.className = "flex flex-wrap justify-between gap-2 p-3";
+        ajouterTexte(ligne, "span", "font-medium", article.nom + " × " + article.quantite);
+        ajouterTexte(ligne, "span", "text-slate-600", formatPrix.format(article.prix * article.quantite) + " FCFA");
+        liste.appendChild(ligne);
+      });
+      bloc.appendChild(liste);
+      ajouterTexte(bloc, "p", "text-xl font-bold", "Total : " + formatPrix.format(commande.total) + " FCFA");
+      zone.appendChild(bloc);
+    }
+  </script>
+</body>
+</html>

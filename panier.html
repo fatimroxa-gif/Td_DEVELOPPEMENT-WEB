@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Votre panier - Awa Shop</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <header class="bg-white shadow-sm"><div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+    <a href="boutique.html" class="text-2xl font-bold text-blue-700">Awa Shop</a>
+    <nav aria-label="Navigation principale" class="flex flex-wrap gap-4 text-sm font-medium">
+      <a href="boutique.html" class="hover:text-blue-700">Boutique</a>
+      <a href="panier.html" aria-current="page" class="text-blue-700">Panier</a>
+      <a href="vendeuse/connexion.html" class="hover:text-blue-700">Espace vendeuse</a>
+    </nav>
+  </div></header>
+  <main class="mx-auto max-w-4xl px-4 py-8">
+    <h1 class="mb-6 text-3xl font-bold">Votre panier</h1>
+    <div id="message" role="status" aria-live="polite"></div>
+    <section class="space-y-6">
+      <div id="listeArticles" class="space-y-3"></div>
+      <div id="zoneCommande" class="rounded-xl border bg-white p-5 shadow-sm">
+        <h2 class="text-xl font-semibold">Livraison et commande</h2>
+        <p class="mt-2 text-sm text-slate-600">Le paiement se fait à la livraison.</p>
+        <form id="formulaireCommande" class="mt-5 space-y-4">
+          <div><label for="nom" class="mb-1 block font-medium">Nom complet</label><input id="nom" name="nom" type="text" autocomplete="name" required class="w-full rounded-lg border px-3 py-3"></div>
+          <div><label for="telephone" class="mb-1 block font-medium">Téléphone</label><input id="telephone" name="telephone" type="tel" autocomplete="tel" inputmode="tel" required class="w-full rounded-lg border px-3 py-3"></div>
+          <div><label for="lieu" class="mb-1 block font-medium">Lieu de livraison</label><input id="lieu" name="lieu" type="text" autocomplete="street-address" required class="w-full rounded-lg border px-3 py-3"></div>
+          <div class="flex flex-wrap items-center justify-between gap-4 border-t pt-4">
+            <p id="total" class="text-xl font-bold">Total : 0 FCFA</p>
+            <button type="submit" class="rounded-lg bg-green-700 px-6 py-3 font-semibold text-white hover:bg-green-800">Commander</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="catalogue.js"></script>
+  <script>
+    const catalogue = {};
+    const alias = {
+      Sac_Elegant: "sac-elegant",
+      Sac_cuire: "sac-cuir",
+      "Sac_Ancestrale vert": "sac-ancestral-vert",
+      Ensemble_tailleur_Rose: "ensemble-tailleur-rose",
+      Robe_longue_Marron: "robe-longue-marron",
+      Robe_Courte_Verte: "robe-courte-verte"
+    };
+    AwaData.lireArticles().forEach(function (article) { catalogue[article.id] = article; });
+    const panierKey = "panier";
+    const formatPrix = new Intl.NumberFormat("fr-FR");
+    const liste = document.getElementById("listeArticles");
+    const formulaire = document.getElementById("formulaireCommande");
+    const zoneCommande = document.getElementById("zoneCommande");
+    const message = document.getElementById("message");
+    let panier = chargerPanier();
+
+    function prixFormate(prix) { return formatPrix.format(prix) + " FCFA"; }
+
+    function chargerPanier() {
+      let enregistre = [];
+      try {
+        const contenu = JSON.parse(localStorage.getItem(panierKey) || "[]");
+        if (Array.isArray(contenu)) enregistre = contenu;
+      } catch (erreur) { localStorage.removeItem(panierKey); }
+      const articles = [];
+      enregistre.forEach(function (ancien) {
+        const id = catalogue[ancien.id] ? ancien.id : alias[ancien.nom];
+        const entree = catalogue[id];
+        if (!entree) return;
+        const quantite = Math.max(1, Math.floor(Number(ancien.quantite) || 1));
+        const dejaPresent = articles.find(function (article) { return article.id === id; });
+        if (dejaPresent) dejaPresent.quantite += quantite;
+        else articles.push({ id: id, nom: entree.nom, prix: Number(entree.prix), image: entree.image, quantite: quantite });
+      });
+      localStorage.setItem(panierKey, JSON.stringify(articles));
+      return articles;
+    }
+
+    function sauvegarderPanier() { localStorage.setItem(panierKey, JSON.stringify(panier)); }
+
+    function afficherPanier() {
+      liste.replaceChildren();
+      if (panier.length === 0) {
+        zoneCommande.hidden = true;
+        const vide = document.createElement("div");
+        vide.className = "rounded-xl border bg-white p-6 text-center shadow-sm";
+        const texte = document.createElement("p");
+        texte.className = "text-lg";
+        texte.textContent = "Votre panier est vide.";
+        const lien = document.createElement("a");
+        lien.href = "boutique.html";
+        lien.className = "mt-4 inline-block rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white";
+        lien.textContent = "Choisir des articles";
+        vide.append(texte, lien);
+        liste.appendChild(vide);
+        document.getElementById("total").textContent = "Total : 0 FCFA";
+        return;
+      }
+
+      zoneCommande.hidden = false;
+      let total = 0;
+      panier.forEach(function (article, index) {
+        total += article.prix * article.quantite;
+        const ligne = document.createElement("article");
+        ligne.className = "flex flex-wrap items-center gap-4 rounded-xl border bg-white p-4 shadow-sm";
+        const vignette = document.createElement("div");
+        vignette.className = "flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-slate-100";
+        const image = document.createElement("img");
+        image.src = article.image;
+        image.alt = article.nom;
+        image.className = "max-h-full max-w-full object-contain";
+        vignette.appendChild(image);
+        const details = document.createElement("div");
+        details.className = "min-w-32 flex-1";
+        const nom = document.createElement("h2");
+        nom.className = "font-semibold";
+        nom.textContent = article.nom;
+        const prix = document.createElement("p");
+        prix.className = "text-slate-600";
+        prix.textContent = prixFormate(article.prix);
+        details.append(nom, prix);
+
+        const quantite = document.createElement("div");
+        quantite.className = "flex items-center gap-2";
+        const moins = document.createElement("button");
+        moins.type = "button";
+        moins.setAttribute("aria-label", "Retirer un " + article.nom);
+        moins.className = "h-10 w-10 rounded-lg border text-lg";
+        moins.textContent = "−";
+        moins.addEventListener("click", function () { changerQuantite(index, -1); });
+        const nombre = document.createElement("span");
+        nombre.textContent = String(article.quantite);
+        const plus = document.createElement("button");
+        plus.type = "button";
+        plus.setAttribute("aria-label", "Ajouter un " + article.nom);
+        plus.className = "h-10 w-10 rounded-lg border text-lg";
+        plus.textContent = "+";
+        plus.addEventListener("click", function () { changerQuantite(index, 1); });
+        quantite.append(moins, nombre, plus);
+
+        const supprimer = document.createElement("button");
+        supprimer.type = "button";
+        supprimer.className = "rounded-lg px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50";
+        supprimer.textContent = "Supprimer";
+        supprimer.addEventListener("click", function () {
+          panier.splice(index, 1);
+          sauvegarderPanier();
+          afficherPanier();
+        });
+        ligne.append(vignette, details, quantite, supprimer);
+        liste.appendChild(ligne);
+      });
+      document.getElementById("total").textContent = "Total : " + prixFormate(total);
+    }
+
+    function changerQuantite(index, variation) {
+      panier[index].quantite += variation;
+      if (panier[index].quantite <= 0) panier.splice(index, 1);
+      sauvegarderPanier();
+      afficherPanier();
+    }
+
+    formulaire.addEventListener("submit", function (evenement) {
+      evenement.preventDefault();
+      if (panier.length === 0 || !formulaire.reportValidity()) return;
+      const total = panier.reduce(function (somme, article) { return somme + article.prix * article.quantite; }, 0);
+      const donnees = new FormData(formulaire);
+      const commande = {
+        reference: "CMD-" + Date.now(),
+        client: {
+          nom: donnees.get("nom").trim(),
+          telephone: donnees.get("telephone").trim(),
+          lieu: donnees.get("lieu").trim()
+        },
+        articles: panier.map(function (article) {
+          return { id: article.id, nom: article.nom, prix: article.prix, quantite: article.quantite };
+        }),
+        total: total,
+        date: new Date().toISOString()
+      };
+      try {
+        AwaData.ajouterCommande(commande);
+        localStorage.setItem("derniereCommande", JSON.stringify(commande));
+        localStorage.removeItem(panierKey);
+        window.location.href = "confirmation.html";
+      } catch (erreur) {
+        message.className = "mb-4 rounded-lg bg-red-50 p-4 text-red-800";
+        message.textContent = "La commande n’a pas pu être enregistrée dans ce navigateur. Réessayez.";
+      }
+    });
+
+    afficherPanier();
+  </script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Boutique Awa</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <header class="bg-white shadow-sm"><div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+    <a href="boutique.html" class="text-2xl font-bold text-blue-700">Awa Shop</a>
+    <nav aria-label="Navigation principale" class="flex flex-wrap gap-4 text-sm font-medium">
+      <a href="boutique.html" aria-current="page" class="text-blue-700">Boutique</a>
+      <a href="panier.html" class="hover:text-blue-700">Panier</a>
+      <a href="vendeuse/connexion.html" class="hover:text-blue-700">Espace vendeuse</a>
+    </nav>
+  </div></header>
+  <main class="mx-auto max-w-6xl px-4 py-8">
+    <div class="mb-6"><h1 class="text-3xl font-bold">Bienvenue dans la boutique d’Awa</h1><p class="mt-2 text-slate-600">Choisissez vos articles. Vous paierez à la livraison.</p></div>
+    <section id="articlesBoutique" aria-label="Articles disponibles" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"></section>
+    <p id="annonce" role="status" aria-live="polite" class="sr-only"></p>
+  </main>
+  <script src="catalogue.js"></script>
+  <script>
+    const clePanier = "panier";
+    const articlesSection = document.getElementById("articlesBoutique");
+    const formatPrix = new Intl.NumberFormat("fr-FR");
+
+    function lirePanier() {
+      const alias = {
+        Sac_Elegant: "sac-elegant",
+        Sac_cuire: "sac-cuir",
+        "Sac_Ancestrale vert": "sac-ancestral-vert",
+        Ensemble_tailleur_Rose: "ensemble-tailleur-rose",
+        Robe_longue_Marron: "robe-longue-marron",
+        Robe_Courte_Verte: "robe-courte-verte"
+      };
+      let enregistre = [];
+      try {
+        const contenu = JSON.parse(localStorage.getItem(clePanier) || "[]");
+        if (Array.isArray(contenu)) enregistre = contenu;
+      } catch (erreur) { localStorage.removeItem(clePanier); }
+      const produits = AwaData.lireArticles();
+      return enregistre.map(function (ancien) {
+        const id = ancien.id || alias[ancien.nom];
+        const produit = produits.find(function (article) { return article.id === id; }) ||
+          produits.find(function (article) { return Array.isArray(article.anciensNoms) && article.anciensNoms.indexOf(ancien.nom) !== -1; });
+        if (!produit) return null;
+        return { id: produit.id, nom: produit.nom, prix: Number(produit.prix), image: produit.image, quantite: Math.max(1, Math.floor(Number(ancien.quantite) || 1)) };
+      }).filter(Boolean);
+    }
+
+    function afficherArticles() {
+      const articles = AwaData.lireArticles();
+      articlesSection.replaceChildren();
+      if (articles.length === 0) {
+        const vide = document.createElement("p");
+        vide.className = "rounded-xl border bg-white p-6 text-slate-600";
+        vide.textContent = "Aucun article disponible pour le moment.";
+        articlesSection.appendChild(vide);
+        return;
+      }
+      articles.forEach(function (article) {
+        const carte = document.createElement("article");
+        carte.className = "overflow-hidden rounded-xl border bg-white shadow-sm";
+        const cadre = document.createElement("div");
+        cadre.className = "flex h-64 w-full items-center justify-center bg-slate-100 p-2";
+        const image = document.createElement("img");
+        image.src = article.image;
+        image.alt = article.nom;
+        image.className = "max-h-full max-w-full object-contain";
+        cadre.appendChild(image);
+
+        const infos = document.createElement("div");
+        infos.className = "p-4";
+        const nom = document.createElement("h2");
+        nom.className = "text-lg font-semibold";
+        nom.textContent = article.nom;
+        const prix = document.createElement("p");
+        prix.className = "mt-1 text-slate-600";
+        prix.textContent = formatPrix.format(article.prix) + " FCFA";
+        const ajouter = document.createElement("button");
+        ajouter.type = "button";
+        ajouter.className = "mt-4 w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800";
+        ajouter.textContent = "Ajouter au panier";
+        ajouter.addEventListener("click", function () {
+          const panier = lirePanier();
+          const existant = panier.find(function (element) { return element.id === article.id; });
+          if (existant) existant.quantite += 1;
+          else panier.push({ id: article.id, nom: article.nom, prix: Number(article.prix), image: article.image, quantite: 1 });
+          localStorage.setItem(clePanier, JSON.stringify(panier));
+          document.getElementById("annonce").textContent = article.nom + " ajouté au panier.";
+          ajouter.textContent = "Ajouté au panier";
+          window.setTimeout(function () { ajouter.textContent = "Ajouter au panier"; }, 1200);
+        });
+        infos.append(nom, prix, ajouter);
+        carte.append(cadre, infos);
+        articlesSection.appendChild(carte);
+      });
+    }
+
+    afficherArticles();
+  </script>
+</body>
+</html>
